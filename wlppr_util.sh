@@ -4,31 +4,31 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 INDEX_FILE="${SCRIPT_DIR}/wlppr.index"
 WALLPAPER_CONF="${SCRIPT_DIR}/wlppr.conf"
-MODE="fill"
 
-# Create wallpaper directory if needed
+FILL_MODE="panscan=1.0"
+BG_COLOR="#000000"
+
 mkdir -p "$WALLPAPER_DIR"
 
-# Get sorted list of images
-mapfile -t IMAGES < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.jxl" \) | sort)
+mapfile -t IMAGES < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( \
+    -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.jxl" -o \
+    -iname "*.gif" -o -iname "*.webp" -o -iname "*.bmp" -o -iname "*.pnm" -o \
+    -iname "*.tiff" -o -iname "*.avif" -o -iname "*.mp4" -o -iname "*.webm" \
+    \) | sort)
 
-# Exit if no wallpapers found
 if [ ${#IMAGES[@]} -eq 0 ]; then
     echo "No wallpapers found in $WALLPAPER_DIR"
-    echo "Add images to this directory and try again."
+    echo "Add images or videos to this directory and try again."
     exit 1
 fi
 
-# Initialize index file if it doesn't exist
 if [ ! -f "$INDEX_FILE" ]; then
     echo "0" > "$INDEX_FILE"
 fi
 
-# Read current index
 CURRENT_INDEX=$(cat "$INDEX_FILE")
 TOTAL=${#IMAGES[@]}
 
-# Determine new index
 case "$1" in
     next)
         NEW_INDEX=$(( (CURRENT_INDEX + 1) % TOTAL ))
@@ -42,13 +42,16 @@ case "$1" in
         ;;
 esac
 
-# Save new index
 echo "$NEW_INDEX" > "$INDEX_FILE"
 
-# Update config and apply
 NEW_WALLPAPER="${IMAGES[NEW_INDEX]}"
-echo "output * bg \"$NEW_WALLPAPER\" $MODE" > "$WALLPAPER_CONF"
-swaymsg output '*' bg "${IMAGES[NEW_INDEX]}" "$MODE"
+
+pkill -f "mpvpaper.*wlppr" 2>/dev/null || true
+sleep 0.2
+
+mpvpaper -f -o "no-audio loop ${FILL_MODE} --background-color='${BG_COLOR}'" ALL "$NEW_WALLPAPER" 2>/dev/null &
+
+echo "mpvpaper -f -o \"no-audio loop ${FILL_MODE} --background-color='${BG_COLOR}'\" ALL \"$NEW_WALLPAPER\"" > "$WALLPAPER_CONF"
 
 echo "Wallpaper changed to: $NEW_WALLPAPER"
 echo "(Persistent across config reloads)"

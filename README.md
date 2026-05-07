@@ -1,15 +1,16 @@
 # Sway Wallpaper Utility (wlppr)
 
-A simple bash utility for managing and cycling through wallpapers in the sway window manager.
+A bash utility for managing and cycling through wallpapers in the sway window manager using mpvpaper.
 
 ## Description
 
-This utility allows you to easily cycle through wallpapers stored in your `~/Pictures/Wallpapers` directory. It supports multiple image formats (JPG, JPEG, PNG, JXL) and maintains the current wallpaper choice across sway configuration reloads.
+This utility allows you to easily cycle through wallpapers stored in your `~/Pictures/Wallpapers` directory. It supports multiple image and video formats including animated wallpapers (GIF, video), and maintains the current wallpaper choice across sway configuration reloads.
 
 ## Features
 
 - Cycle through wallpapers with next/prev commands
 - Persistent wallpaper selection across sway reloads
+- Support for animated wallpapers (GIF, video)
 - Support for multiple image formats
 - Simple keybinding integration
 - Automatic wallpaper directory creation
@@ -18,7 +19,24 @@ This utility allows you to easily cycle through wallpapers stored in your `~/Pic
 
 - **sway window manager** (installed and running)
 - **bash shell** (default on most Linux systems)
-- Image files in supported formats: JPG, JPEG, PNG, JXL
+- **mpvpaper** - Video wallpaper player for wlroots compositors
+- Image/video files in supported formats
+
+### Installing mpvpaper
+
+**Arch Linux (AUR):**
+```bash
+paru -S mpvpaper
+```
+
+**Building from source:**
+```bash
+git clone --single-branch https://github.com/GhostNaN/mpvpaper
+cd mpvpaper
+meson setup build --prefix=/usr/local
+ninja -C build
+sudo ninja -C build install
+```
 
 ## Installation
 
@@ -57,7 +75,7 @@ Add the following line to your main sway config file (`~/.config/sway/config`):
 include ~/.config/sway/modules/utils/wlppr/config
 ```
 
-This will include the wallpaper utility configuration and keybindings.
+This will include the wallpaper utility configuration, start mpvpaper on launch, and register the keybindings.
 
 ## Configuration
 
@@ -72,13 +90,17 @@ The utility provides keybindings in a special "wlppr" mode:
 
 ### Adding Wallpapers
 
-1. Place your wallpaper images in `~/Pictures/Wallpapers/`
-2. Supported formats: `.jpg`, `.jpeg`, `.png`, `.jxl`
-3. The utility will automatically detect and sort them
+1. Place your wallpaper images or videos in `~/Pictures/Wallpapers/`
+2. Supported image formats: `.jpg`, `.jpeg`, `.png`, `.jxl`, `.gif`, `.webp`, `.bmp`, `.pnm`, `.tiff`, `.avif`
+3. Supported video formats: `.mp4`, `.webm`
+4. The utility will automatically detect and sort them
 
-### Customizing the Mode
+### Customizing
 
-You can modify the keybindings in the `config` file to suit your preferences.
+You can modify keybindings in the `config` file or adjust wallpaper settings in `wlppr_util.sh`:
+
+- **Fill mode**: Default is `fill` (`panscan=1.0`)
+- **Background color**: Default is black (`#000000`)
 
 ## Usage
 
@@ -102,17 +124,23 @@ You can also run the script directly:
 
 ## How It Works
 
-- The utility scans `~/Pictures/Wallpapers/` for supported image files
+- The utility scans `~/Pictures/Wallpapers/` for supported image and video files
 - It maintains an index file (`wlppr.index`) to track the current wallpaper
-- When you switch wallpapers, it updates both the sway configuration and applies the change immediately
-- The current wallpaper is saved in `wlppr.conf` for persistence across sway reloads
+- Uses `mpvpaper` instead of swaybg for better format support including animated wallpapers
+- When you switch wallpapers, it kills the old mpvpaper instance and starts a new one
+- The current wallpaper command is saved in `wlppr.conf` for persistence across sway reloads
+- Sway automatically starts mpvpaper on launch by reading `wlppr.conf`
 
 ## Troubleshooting
 
 ### No wallpapers found
-- Ensure you have image files in `~/Pictures/Wallpapers/`
-- Check that files have the correct extensions (.jpg, .jpeg, .png, .jxl)
+- Ensure you have image/video files in `~/Pictures/Wallpapers/`
+- Check that files have the correct extensions
 - Verify file permissions allow reading
+
+### mpvpaper not installed
+- Install mpvpaper from AUR or build from source
+- Run `mpvpaper --help` to verify installation
 
 ### Keybindings not working
 - Ensure the config file is properly included in your main sway config
@@ -122,26 +150,23 @@ You can also run the script directly:
 ### Script not executable
 - Run: `chmod +x ~/.config/sway/modules/utils/wlppr/wlppr_util.sh`
 
-### Permission issues
-- Ensure the script and config files have appropriate read permissions
-- Check that sway can access your wallpaper directory and files
+### Wallpaper not showing on startup
+- Check sway logs: `swaybar` or journalctl for errors
+- Verify the wallpaper path in `wlppr.conf` exists
 
 ## File Structure
 
 ```
 ~/.config/sway/modules/utils/wlppr/
 ├── wlppr_util.sh    # Main wallpaper utility script
-├── wlppr.conf       # Current wallpaper configuration
-├── wlppr.index      # Current wallpaper index
-└── config           # Sway config snippet with keybindings
+├── wlppr.conf       # Current wallpaper (mpvpaper command) - generated at runtime
+├── wlppr.index      # Current wallpaper index - generated at runtime
+├── config           # Sway config snippet with keybindings
+└── README.md        # This file
 
 ~/Pictures/Wallpapers/
 └── your_wallpapers_here
 ```
-
-## Contributing
-
-Feel free to submit issues or pull requests to improve this utility.
 
 ## License
 
